@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Controle Uber 2026</title>
+<style>
+body { font-family: Arial; background:#111; color:white; text-align:center; }
+
+button{
+margin:5px;
+padding:10px;
+font-weight:bold;
+background:#333;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{ background:#555; }
+
+table { margin:20px auto; border-collapse: collapse; width:95%; background:#222; }
+th, td { border:1px solid #555; padding:8px; }
+input { width:90px; padding:5px; }
+th { background:#333; }
+
+.semana { background:#444; font-size:20px; }
+.total { font-weight:bold; background:#333; }
+.meta { font-weight:bold; font-size:18px; }
+.ok { color:#00ff88; }
+.falta { color:#ffcc00; }
+</style>
+</head>
+<body>
+
+<h1>Controle Uber 2026</h1>
+
+<div id="botoesMes"></div>
+
+<h2 id="tituloMes"></h2>
+
+<div id="tabelas"></div>
+
+<script>
+const META = 800;
+const diasSemana = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const meses = [
+"Jan","Fev","Mar","Abr","Mai","Jun",
+"Jul","Ago","Set","Out","Nov","Dez"
+];
+
+// BOTÕES DOS MESES
+meses.forEach((m,i)=>{
+document.getElementById("botoesMes").innerHTML +=
+`<button onclick="carregarMes(${i})">${m}/2026</button>`;
+});
+
+function carregarMes(mes){
+
+document.getElementById("tabelas").innerHTML="";
+document.getElementById("tituloMes").innerText =
+meses[mes]+" / 2026";
+
+let diasNoMes = new Date(2026, mes+1, 0).getDate();
+let inicioSemana = 1;
+
+while(inicioSemana <= diasNoMes){
+
+let fimSemana = Math.min(inicioSemana+6, diasNoMes);
+
+criarSemana(mes, inicioSemana, fimSemana);
+
+inicioSemana += 7;
+}
+
+carregarDados(mes);
+}
+
+// CRIAR SEMANA
+function criarSemana(mes,inicio,fim){
+
+let tabela = `<table>
+<tr class="semana"><td colspan="5">Semana ${inicio} a ${fim}</td></tr>
+<tr>
+<th>Data</th>
+<th>Dia</th>
+<th>Ganho Líquido</th>
+<th>Gasolina</th>
+<th>Resultado</th>
+</tr>`;
+
+for(let d=inicio; d<=fim; d++){
+
+let data = new Date(2026, mes, d);
+let diaNome = diasSemana[data.getDay()];
+let id = `m${mes}d${d}`;
+
+tabela += `
+<tr>
+<td>${String(d).padStart(2,'0')}/${String(mes+1).padStart(2,'0')}</td>
+<td>${diaNome}</td>
+<td><input type="number" id="l${id}" oninput="salvar(${mes})"></td>
+<td><input type="number" id="g${id}" oninput="salvar(${mes})"></td>
+<td id="r${id}">0</td>
+</tr>`;
+}
+
+tabela += `
+<tr class="total">
+<td colspan="2">Total Semana</td>
+<td id="tl${mes}-${inicio}">0</td>
+<td id="tg${mes}-${inicio}">0</td>
+<td id="tr${mes}-${inicio}">0</td>
+</tr>
+
+<tr class="meta">
+<td colspan="5" id="meta${mes}-${inicio}">
+Falta R$ 800 para meta
+</td>
+</tr>
+
+</table>`;
+
+document.getElementById("tabelas").innerHTML += tabela;
+}
+
+// SALVAR E CALCULAR
+function salvar(mes){
+
+let diasNoMes = new Date(2026, mes+1, 0).getDate();
+
+for(let inicio=1; inicio<=diasNoMes; inicio+=7){
+
+let fim = Math.min(inicio+6, diasNoMes);
+
+let totalL=0, totalG=0;
+
+for(let d=inicio; d<=fim; d++){
+
+let id = `m${mes}d${d}`;
+
+let l = Number(document.getElementById("l"+id)?.value)||0;
+let g = Number(document.getElementById("g"+id)?.value)||0;
+
+let r = l - g;
+
+if(document.getElementById("r"+id)){
+document.getElementById("r"+id).innerText = r.toFixed(2);
+
+localStorage.setItem("l"+id,l);
+localStorage.setItem("g"+id,g);
+}
+
+totalL += l;
+totalG += g;
+}
+
+let lucroReal = totalL - totalG;
+
+document.getElementById(`tl${mes}-${inicio}`).innerText = totalL.toFixed(2);
+document.getElementById(`tg${mes}-${inicio}`).innerText = totalG.toFixed(2);
+document.getElementById(`tr${mes}-${inicio}`).innerText = lucroReal.toFixed(2);
+
+// META
+let falta = META - lucroReal;
+let metaEl = document.getElementById(`meta${mes}-${inicio}`);
+
+if(lucroReal < META){
+metaEl.innerHTML = `Falta R$ ${falta.toFixed(2)} para meta`;
+metaEl.className = "meta falta";
+}else{
+metaEl.innerHTML = `META ATINGIDA ✔ Lucro: R$ ${lucroReal.toFixed(2)}`;
+metaEl.className = "meta ok";
+}
+}
+}
+
+// CARREGAR DADOS SALVOS
+function carregarDados(mes){
+
+let diasNoMes = new Date(2026, mes+1, 0).getDate();
+
+for(let d=1; d<=diasNoMes; d++){
+
+let id = `m${mes}d${d}`;
+
+if(document.getElementById("l"+id)){
+document.getElementById("l"+id).value =
+localStorage.getItem("l"+id)||"";
+
+document.getElementById("g"+id).value =
+localStorage.getItem("g"+id)||"";
+}
+}
+
+salvar(mes);
+}
+
+// INICIAR COM MARÇO
+carregarMes(2);
+</script>
+
+</body>
+</html>
